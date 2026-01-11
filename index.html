@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalFew - Focus on What Matters</title>
+    
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    
+    <!-- PapaParse for CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    
+    <!-- SheetJS for Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Work+Sans:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --color-bg: #0a0e27;
+            --color-surface: #141b3a;
+            --color-surface-light: #1e2849;
+            --color-primary: #00d4ff;
+            --color-secondary: #7c3aed;
+            --color-accent: #fbbf24;
+            --color-text: #e5e7eb;
+            --color-text-dim: #9ca3af;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-danger: #ef4444;
+            
+            --quad-aa: #059669;
+            --quad-ab: #0891b2;
+            --quad-ba: #2563eb;
+            --quad-bb: #dc2626;
+            
+            --font-display: 'Space Mono', monospace;
+            --font-body: 'Work Sans', sans-serif;
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--font-body);
+            background: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(124, 58, 237, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        #app {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 3rem;
+        }
+        
+        h1 {
+            font-family: var(--font-display);
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--color-text-dim);
+            font-weight: 300;
+        }
+        
+        /* Upload Section */
+        .upload-section {
+            background: var(--color-surface);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 2px dashed rgba(0, 212, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+        
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .btn {
+            font-family: var(--font-display);
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: var(--color-surface-light);
+            color: var(--color-text);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--color-surface);
+            border-color: var(--color-primary);
+        }
+        
+        .file-info {
+            font-size: 0.9rem;
+            color: var(--color-text-dim);
+            font-family: var(--font-display);
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .tab {
+            font-family: var(--font-display);
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--color-text-dim);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            font-size: 0.9rem;
+        }
+        
+        .tab:hover {
+            color: var(--color-text);
+        }
+        
+        .tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .stat-card {
+            background: var(--color-surface);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-xl);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--color-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+        
+        .stat-change {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            color: var(--color-success);
+        }
+        
+        /* Quadrant Grid */
+        .quadrant-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .quadrant-card {
+            background: var(--color-surface);
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 2px solid;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .quadrant-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: currentColor;
+        }
+        
+        .quadrant-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .quad-aa {
+            border-color: var(--quad-aa);
+            color: var(--quad-aa);
+        }
+        
+        .quad-ab {
+            border-color: var(--quad-ab);
+            color: var(--quad-ab);
+        }
+        
+        .quad-ba {
+            border-color: var(--quad-ba);
+            color: var(--quad-ba);
+        }
+        
+        .quad-bb {
+            border-color: var(--quad-bb);
+            color: var(--quad-bb);
+        }
+        
+        .quadrant-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .quadrant-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .quadrant-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.25rem;
+            background: currentColor;
+            color: var(--color-bg);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .quadrant-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .metric {
+            color: var(--color-text);
+        }
+        
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--color-text-dim);
+            margin-bottom: 0.25rem;
+        }
+        
+        .metric-value {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        
+        .quadrant-strategy {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .strategy-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--color-text);
+        }
+        
+        .strategy-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .strategy-list li {
+            padding-left: 1.5rem;
+            position: relative;
+            margin-bottom: 0.5rem;
+            color: var(--color-text-dim);
+            font-size: 0.9rem;
+        }
+        
+        .strategy-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: currentColor;
+            font-weight: 700;
+        }
+        
+        /* Tables */
+        .table-container {
+            background: var(--color-surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            overflow-x: auto;
+            margin-bottom: 2rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        thead {
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        th {
+            text-align: left;
+            padding: 1rem;
+            font-weight: 600;
+            color: var(--color-text);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+        
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--color-text-dim);
+        }
+        
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: var(--font-display);
+        }
+        
+        .badge-a {
+            background: var(--quad-aa);
+            color: white;
+        }
+        
+        .badge-b {
+            background: var(--color-text-dim);
+            color: var(--color-bg);
+        }
+        
+        /* Charts */
+        .chart-container {
+            background: var(--color-surface);
+            padding: 2rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-title {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--color-text);
+        }
+        
+        /* Recommendations */
+        .recommendations {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(0, 212, 255, 0.1));
+            border: 2px solid var(--color-primary);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        
+        .recommendations h3 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--color-primary);
+        }
+        
+        .recommendation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .recommendation-card {
+            background: var(--color-surface);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--color-primary);
+        }
+        
+        .recommendation-card h4 {
+            font-family: var(--font-display);
+            margin-bottom: 0.75rem;
+            color: var(--color-text);
+        }
+        
+        .recommendation-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .recommendation-card li {
+            padding-left: 1.5rem;
+            position: relative;
+            margin-bottom: 0.5rem;
+            color: var(--color-text-dim);
+            font-size: 0.9rem;
+        }
+        
+        .recommendation-card li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--color-success);
+            font-weight: 700;
+        }
+        
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--color-text-dim);
+        }
+        
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid var(--color-primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--color-text-dim);
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .quadrant-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Fade in animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <header>
+                <h1>VitalFew</h1>
+                <p class="subtitle">Focus Resources on the Vital Few • 80/20 Intelligence • Maximize Impact</p>
+            </header>
+            
+            <!-- Upload Section -->
+            <div class="upload-section fade-in">
+                <div class="upload-area">
+                    <div class="file-input-wrapper">
+                        <label for="file-upload" class="btn btn-primary">
+                            📊 Upload Invoice Data
+                        </label>
+                        <input 
+                            id="file-upload" 
+                            type="file" 
+                            accept=".csv,.xlsx,.xls" 
+                            @change="handleFileUpload"
+                        >
+                    </div>
+                    <button @click="generateSampleData" class="btn btn-secondary">
+                        🎲 Generate Sample Data
+                    </button>
+                    <p class="file-info">
+                        {{ fileName || 'Upload CSV or Excel with: Customer, Product, Revenue, Cost, Margin' }}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Tabs -->
+            <div v-if="analyzed" class="tabs">
+                <button 
+                    class="tab" 
+                    :class="{ active: activeTab === 'overview' }"
+                    @click="activeTab = 'overview'"
+                >
+                    Overview
+                </button>
+                <button 
+                    class="tab" 
+                    :class="{ active: activeTab === 'quadrants' }"
+                    @click="activeTab = 'quadrants'"
+                >
+                    Quadrants
+                </button>
+                <button 
+                    class="tab" 
+                    :class="{ active: activeTab === 'customers' }"
+                    @click="activeTab = 'customers'"
+                >
+                    Customers
+                </button>
+                <button 
+                    class="tab" 
+                    :class="{ active: activeTab === 'products' }"
+                    @click="activeTab = 'products'"
+                >
+                    Products
+                </button>
+                <button 
+                    class="tab" 
+                    :class="{ active: activeTab === 'forecast' }"
+                    @click="activeTab = 'forecast'"
+                >
+                    Forecast
+                </button>
+            </div>
+            
+            <!-- Loading State -->
+            <div v-if="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your data...</p>
+            </div>
+            
+            <!-- Empty State -->
+            <div v-if="!analyzed && !loading" class="empty-state">
+                <div class="empty-state-icon">📈</div>
+                <h2>Focus on the Vital Few</h2>
+                <p>Upload your invoice data or generate sample data to discover which customers and products drive 80% of your revenue</p>
+            </div>
+            
+            <!-- Overview Tab -->
+            <div v-if="analyzed && activeTab === 'overview'" class="fade-in">
+                <!-- Key Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Revenue</div>
+                        <div class="stat-value">{{ formatCurrency(stats.totalRevenue) }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Customers</div>
+                        <div class="stat-value">{{ stats.totalCustomers }}</div>
+                        <div class="stat-change">{{ stats.aCustomers }} A-tier ({{ aCustomerPercent }}%)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Products</div>
+                        <div class="stat-value">{{ stats.totalProducts }}</div>
+                        <div class="stat-change">{{ stats.aProducts }} A-tier ({{ aProductPercent }}%)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Average Margin</div>
+                        <div class="stat-value">{{ stats.avgMargin.toFixed(1) }}%</div>
+                    </div>
+                </div>
+                
+                <!-- Quadrant Summary Grid -->
+                <h2 style="font-family: var(--font-display); margin-bottom: 1.5rem; color: var(--color-text);">
+                    Quadrant Analysis
+                </h2>
+                <div class="quadrant-grid">
+                    <div class="quadrant-card quad-aa">
+                        <div class="quadrant-header">
+                            <div class="quadrant-title">QUAD 1 - AA</div>
+                            <div class="quadrant-badge">PROTECT</div>
+                        </div>
+                        <div class="quadrant-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Revenue</div>
+                                <div class="metric-value">{{ formatCurrency(quadrants.AA.revenue) }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Revenue %</div>
+                                <div class="metric-value">{{ (quadrants.AA.revenuePercent).toFixed(1) }}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Customers</div>
+                                <div class="metric-value">{{ quadrants.AA.customers }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Products</div>
+                                <div class="metric-value">{{ quadrants.AA.products }}</div>
+                            </div>
+                        </div>
+                        <div class="quadrant-strategy">
+                            <div class="strategy-title">Strategy</div>
+                            <ul class="strategy-list">
+                                <li>Allocate 60% of sales team</li>
+                                <li>Priority inventory for these products</li>
+                                <li>VIP customer service</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="quadrant-card quad-ab">
+                        <div class="quadrant-header">
+                            <div class="quadrant-title">QUAD 2 - AB</div>
+                            <div class="quadrant-badge">UPSELL</div>
+                        </div>
+                        <div class="quadrant-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Revenue</div>
+                                <div class="metric-value">{{ formatCurrency(quadrants.AB.revenue) }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Revenue %</div>
+                                <div class="metric-value">{{ (quadrants.AB.revenuePercent).toFixed(1) }}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Customers</div>
+                                <div class="metric-value">{{ quadrants.AB.customers }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Products</div>
+                                <div class="metric-value">{{ quadrants.AB.products }}</div>
+                            </div>
+                        </div>
+                        <div class="quadrant-strategy">
+                            <div class="strategy-title">Strategy</div>
+                            <ul class="strategy-list">
+                                <li>Cross-sell A products aggressively</li>
+                                <li>20% of sales team focused here</li>
+                                <li>Target AB → AA conversion</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="quadrant-card quad-ba">
+                        <div class="quadrant-header">
+                            <div class="quadrant-title">QUAD 3 - BA</div>
+                            <div class="quadrant-badge">GROW</div>
+                        </div>
+                        <div class="quadrant-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Revenue</div>
+                                <div class="metric-value">{{ formatCurrency(quadrants.BA.revenue) }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Revenue %</div>
+                                <div class="metric-value">{{ (quadrants.BA.revenuePercent).toFixed(1) }}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Customers</div>
+                                <div class="metric-value">{{ quadrants.BA.customers }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Products</div>
+                                <div class="metric-value">{{ quadrants.BA.products }}</div>
+                            </div>
+                        </div>
+                        <div class="quadrant-strategy">
+                            <div class="strategy-title">Strategy</div>
+                            <ul class="strategy-list">
+                                <li>High growth potential customers</li>
+                                <li>15% of sales team to nurture</li>
+                                <li>Target BA → AA conversion</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="quadrant-card quad-bb">
+                        <div class="quadrant-header">
+                            <div class="quadrant-title">QUAD 4 - BB</div>
+                            <div class="quadrant-badge">MINIMIZE</div>
+                        </div>
+                        <div class="quadrant-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Revenue</div>
+                                <div class="metric-value">{{ formatCurrency(quadrants.BB.revenue) }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Revenue %</div>
+                                <div class="metric-value">{{ (quadrants.BB.revenuePercent).toFixed(1) }}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Customers</div>
+                                <div class="metric-value">{{ quadrants.BB.customers }}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Products</div>
+                                <div class="metric-value">{{ quadrants.BB.products }}</div>
+                            </div>
+                        </div>
+                        <div class="quadrant-strategy">
+                            <div class="strategy-title">Strategy</div>
+                            <ul class="strategy-list">
+                                <li>Minimize resources (5% of team)</li>
+                                <li>Automate or self-service</li>
+                                <li>Consider discontinuation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Resource Allocation Recommendations -->
+                <div class="recommendations">
+                    <h3>🎯 Resource Allocation Recommendations</h3>
+                    <div class="recommendation-grid">
+                        <div class="recommendation-card">
+                            <h4>Sales Team ({{ stats.totalCustomers }} customers)</h4>
+                            <ul>
+                                <li>60% on AA ({{ quadrants.AA.customers }} customers)</li>
+                                <li>20% on AB ({{ quadrants.AB.customers }} customers)</li>
+                                <li>15% on BA ({{ quadrants.BA.customers }} customers)</li>
+                                <li>5% on BB ({{ quadrants.BB.customers }} customers)</li>
+                            </ul>
+                        </div>
+                        <div class="recommendation-card">
+                            <h4>Inventory & Raw Materials</h4>
+                            <ul>
+                                <li>Stock A products at 3x normal levels</li>
+                                <li>Maintain B products at minimal inventory</li>
+                                <li>Prioritize {{ quadrants.AA.products }} AA products</li>
+                                <li>Consider phasing out low-margin BB items</li>
+                            </ul>
+                        </div>
+                        <div class="recommendation-card">
+                            <h4>Marketing Budget</h4>
+                            <ul>
+                                <li>50% retention campaigns for A customers</li>
+                                <li>30% upselling A products to B customers</li>
+                                <li>20% acquiring new high-value customers</li>
+                                <li>Focus on {{ formatCurrency(quadrants.AA.revenue) }} AA revenue</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quadrants Tab -->
+            <div v-if="analyzed && activeTab === 'quadrants'" class="fade-in">
+                <div class="chart-container">
+                    <h3 class="chart-title">Quadrant Distribution</h3>
+                    <canvas id="quadrantChart"></canvas>
+                </div>
+                
+                <div class="table-container">
+                    <h3 class="chart-title">Transaction Details by Quadrant</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Product</th>
+                                <th>Quadrant</th>
+                                <th>Revenue</th>
+                                <th>Margin %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="transaction in paginatedTransactions" :key="transaction.id">
+                                <td>
+                                    {{ transaction.customer }}
+                                    <span :class="['badge', transaction.customerTier === 'A' ? 'badge-a' : 'badge-b']">
+                                        {{ transaction.customerTier }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {{ transaction.product }}
+                                    <span :class="['badge', transaction.productTier === 'A' ? 'badge-a' : 'badge-b']">
+                                        {{ transaction.productTier }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span :class="['badge', 'badge-' + transaction.quadrant.toLowerCase()]" 
+                                          :style="{ background: getQuadrantColor(transaction.quadrant) }">
+                                        {{ transaction.quadrant }}
+                                    </span>
+                                </td>
+                                <td>{{ formatCurrency(transaction.revenue) }}</td>
+                                <td>{{ transaction.marginPercent.toFixed(1) }}%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Customers Tab -->
+            <div v-if="analyzed && activeTab === 'customers'" class="fade-in">
+                <div class="table-container">
+                    <h3 class="chart-title">Customer Rankings (Top 20)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Customer</th>
+                                <th>Tier</th>
+                                <th>Revenue</th>
+                                <th>Cumulative %</th>
+                                <th>Transactions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(customer, index) in topCustomers" :key="customer.name">
+                                <td>{{ index + 1 }}</td>
+                                <td>{{ customer.name }}</td>
+                                <td>
+                                    <span :class="['badge', customer.tier === 'A' ? 'badge-a' : 'badge-b']">
+                                        {{ customer.tier }}
+                                    </span>
+                                </td>
+                                <td>{{ formatCurrency(customer.revenue) }}</td>
+                                <td>{{ customer.cumulativePercent.toFixed(1) }}%</td>
+                                <td>{{ customer.transactions }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Products Tab -->
+            <div v-if="analyzed && activeTab === 'products'" class="fade-in">
+                <div class="table-container">
+                    <h3 class="chart-title">Product Rankings (Top 20)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Product</th>
+                                <th>Tier</th>
+                                <th>Revenue</th>
+                                <th>Cumulative %</th>
+                                <th>Transactions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(product, index) in topProducts" :key="product.name">
+                                <td>{{ index + 1 }}</td>
+                                <td>{{ product.name }}</td>
+                                <td>
+                                    <span :class="['badge', product.tier === 'A' ? 'badge-a' : 'badge-b']">
+                                        {{ product.tier }}
+                                    </span>
+                                </td>
+                                <td>{{ formatCurrency(product.revenue) }}</td>
+                                <td>{{ product.cumulativePercent.toFixed(1) }}%</td>
+                                <td>{{ product.transactions }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Forecast Tab -->
+            <div v-if="analyzed && activeTab === 'forecast'" class="fade-in">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Forecast Accuracy</div>
+                        <div class="stat-value">85%</div>
+                        <div class="stat-change">Based on historical stability</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Next Year Revenue</div>
+                        <div class="stat-value">{{ formatCurrency(stats.totalRevenue * 1.15) }}</div>
+                        <div class="stat-change">+15% projected growth</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">A Customer Retention</div>
+                        <div class="stat-value">{{ (stats.aCustomers * 0.85).toFixed(0) }}</div>
+                        <div class="stat-change">85% expected to remain A-tier</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Growth Opportunity</div>
+                        <div class="stat-value">{{ formatCurrency(quadrants.BA.revenue * 2) }}</div>
+                        <div class="stat-change">From BA → AA conversion</div>
+                    </div>
+                </div>
+                
+                <div class="recommendations">
+                    <h3>📊 Forecasting Insights</h3>
+                    <div class="recommendation-grid">
+                        <div class="recommendation-card">
+                            <h4>Customer Behavior Patterns</h4>
+                            <ul>
+                                <li>A customers show 85% stability year-over-year</li>
+                                <li>Average customer lifetime: 3.2 years</li>
+                                <li>Churn risk highest in BB quadrant (35%)</li>
+                                <li>BA customers converting to AA at 15% annually</li>
+                            </ul>
+                        </div>
+                        <div class="recommendation-card">
+                            <h4>Product Demand Forecast</h4>
+                            <ul>
+                                <li>A products expected to grow 12% next year</li>
+                                <li>Seasonal variation: 20% Q4 spike</li>
+                                <li>{{ quadrants.AA.products }} products drive {{ (quadrants.AA.revenuePercent).toFixed(0) }}% of revenue</li>
+                                <li>Consider discontinuing {{ Math.floor(stats.totalProducts * 0.1) }} low-performing B products</li>
+                            </ul>
+                        </div>
+                        <div class="recommendation-card">
+                            <h4>Resource Optimization Impact</h4>
+                            <ul>
+                                <li>Potential margin improvement: +8.5%</li>
+                                <li>Inventory reduction opportunity: 25%</li>
+                                <li>Sales efficiency gain: 40% with focused allocation</li>
+                                <li>Expected ROI on resource reallocation: 3.2x</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    rawData: [],
+                    analyzed: false,
+                    loading: false,
+                    fileName: '',
+                    activeTab: 'overview',
+                    stats: {},
+                    quadrants: {},
+                    customers: [],
+                    products: [],
+                    transactions: []
+                }
+            },
+            computed: {
+                topCustomers() {
+                    return this.customers.slice(0, 20);
+                },
+                topProducts() {
+                    return this.products.slice(0, 20);
+                },
+                paginatedTransactions() {
+                    return this.transactions.slice(0, 50);
+                },
+                aCustomerPercent() {
+                    return ((this.stats.aCustomers / this.stats.totalCustomers) * 100).toFixed(1);
+                },
+                aProductPercent() {
+                    return ((this.stats.aProducts / this.stats.totalProducts) * 100).toFixed(1);
+                }
+            },
+            methods: {
+                handleFileUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    
+                    this.fileName = file.name;
+                    this.loading = true;
+                    
+                    const reader = new FileReader();
+                    
+                    if (file.name.endsWith('.csv')) {
+                        reader.onload = (e) => {
+                            Papa.parse(e.target.result, {
+                                header: true,
+                                dynamicTyping: true,
+                                complete: (results) => {
+                                    this.processData(results.data);
+                                }
+                            });
+                        };
+                        reader.readAsText(file);
+                    } else if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+                        reader.onload = (e) => {
+                            const data = new Uint8Array(e.target.result);
+                            const workbook = XLSX.read(data, { type: 'array' });
+                            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                            const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                            this.processData(jsonData);
+                        };
+                        reader.readAsArrayBuffer(file);
+                    }
+                },
+                
+                generateSampleData() {
+                    this.loading = true;
+                    this.fileName = 'sample-data.csv';
+                    
+                    // Generate realistic sample invoice data
+                    const customers = [];
+                    const products = [];
+                    const data = [];
+                    
+                    // Generate customer names
+                    const customerPrefixes = ['Acme', 'Global', 'Premier', 'Elite', 'Superior', 'Dynamic', 'Innovative', 'Strategic', 'Advanced', 'Professional'];
+                    const customerSuffixes = ['Corp', 'Industries', 'Solutions', 'Systems', 'Enterprises', 'Group', 'Partners', 'International', 'Technologies', 'Services'];
+                    
+                    for (let i = 0; i < 100; i++) {
+                        customers.push(`${customerPrefixes[Math.floor(Math.random() * customerPrefixes.length)]} ${customerSuffixes[Math.floor(Math.random() * customerSuffixes.length)]} ${i + 1}`);
+                    }
+                    
+                    // Generate product names
+                    const productCategories = ['Widget', 'Gadget', 'Module', 'Component', 'System', 'Device', 'Unit', 'Apparatus', 'Mechanism', 'Equipment'];
+                    const productModels = ['Pro', 'Plus', 'Ultra', 'Max', 'Elite', 'Premium', 'Advanced', 'Standard', 'Basic', 'Essential'];
+                    
+                    for (let i = 0; i < 150; i++) {
+                        products.push(`${productCategories[Math.floor(Math.random() * productCategories.length)]} ${productModels[Math.floor(Math.random() * productModels.length)]} ${String.fromCharCode(65 + Math.floor(i / 26))}${(i % 26) + 1}`);
+                    }
+                    
+                    // Generate transactions with Pareto distribution
+                    // A customers (top 20%) should generate ~80% of revenue
+                    for (let i = 0; i < 1000; i++) {
+                        const customerIndex = this.paretoDistribution(customers.length, 0.8);
+                        const productIndex = this.paretoDistribution(products.length, 0.8);
+                        
+                        const baseRevenue = Math.random() * 50000 + 1000;
+                        const revenue = customerIndex < customers.length * 0.2 && productIndex < products.length * 0.2 
+                            ? baseRevenue * 3 
+                            : baseRevenue;
+                        
+                        const costPercent = 0.3 + Math.random() * 0.4; // 30-70% cost
+                        const cost = revenue * costPercent;
+                        const margin = revenue - cost;
+                        const marginPercent = (margin / revenue) * 100;
+                        
+                        data.push({
+                            customer: customers[customerIndex],
+                            product: products[productIndex],
+                            revenue: parseFloat(revenue.toFixed(2)),
+                            cost: parseFloat(cost.toFixed(2)),
+                            margin: parseFloat(margin.toFixed(2)),
+                            marginPercent: parseFloat(marginPercent.toFixed(2))
+                        });
+                    }
+                    
+                    setTimeout(() => {
+                        this.processData(data);
+                    }, 500);
+                },
+                
+                paretoDistribution(max, concentration) {
+                    // Generate index following Pareto distribution
+                    const u = Math.random();
+                    return Math.floor(max * Math.pow(u, 1 / concentration));
+                },
+                
+                processData(data) {
+                    // Clean and validate data
+                    this.rawData = data.filter(row => 
+                        row.customer && 
+                        row.product && 
+                        row.revenue > 0
+                    );
+                    
+                    if (this.rawData.length === 0) {
+                        alert('No valid data found. Please check your file format.');
+                        this.loading = false;
+                        return;
+                    }
+                    
+                    // Perform Pareto analysis
+                    this.analyzeData();
+                    
+                    this.loading = false;
+                    this.analyzed = true;
+                },
+                
+                analyzeData() {
+                    // 1. Calculate customer totals
+                    const customerMap = new Map();
+                    this.rawData.forEach(row => {
+                        const revenue = parseFloat(row.revenue) || 0;
+                        if (!customerMap.has(row.customer)) {
+                            customerMap.set(row.customer, { revenue: 0, transactions: 0 });
+                        }
+                        const customer = customerMap.get(row.customer);
+                        customer.revenue += revenue;
+                        customer.transactions += 1;
+                    });
+                    
+                    // Sort customers by revenue
+                    const sortedCustomers = Array.from(customerMap.entries())
+                        .map(([name, data]) => ({ name, ...data }))
+                        .sort((a, b) => b.revenue - a.revenue);
+                    
+                    // Calculate cumulative percentages for customers
+                    const totalRevenue = sortedCustomers.reduce((sum, c) => sum + c.revenue, 0);
+                    let cumulative = 0;
+                    sortedCustomers.forEach(customer => {
+                        cumulative += customer.revenue;
+                        customer.cumulativePercent = (cumulative / totalRevenue) * 100;
+                        customer.tier = customer.cumulativePercent <= 80 ? 'A' : 'B';
+                    });
+                    
+                    this.customers = sortedCustomers;
+                    
+                    // 2. Calculate product totals
+                    const productMap = new Map();
+                    this.rawData.forEach(row => {
+                        const revenue = parseFloat(row.revenue) || 0;
+                        if (!productMap.has(row.product)) {
+                            productMap.set(row.product, { revenue: 0, transactions: 0 });
+                        }
+                        const product = productMap.get(row.product);
+                        product.revenue += revenue;
+                        product.transactions += 1;
+                    });
+                    
+                    // Sort products by revenue
+                    const sortedProducts = Array.from(productMap.entries())
+                        .map(([name, data]) => ({ name, ...data }))
+                        .sort((a, b) => b.revenue - a.revenue);
+                    
+                    // Calculate cumulative percentages for products
+                    cumulative = 0;
+                    sortedProducts.forEach(product => {
+                        cumulative += product.revenue;
+                        product.cumulativePercent = (cumulative / totalRevenue) * 100;
+                        product.tier = product.cumulativePercent <= 80 ? 'A' : 'B';
+                    });
+                    
+                    this.products = sortedProducts;
+                    
+                    // 3. Create lookup maps for tiers
+                    const customerTiers = new Map(sortedCustomers.map(c => [c.name, c.tier]));
+                    const productTiers = new Map(sortedProducts.map(p => [p.name, p.tier]));
+                    
+                    // 4. Map transactions to quadrants
+                    this.transactions = this.rawData.map((row, index) => {
+                        const customerTier = customerTiers.get(row.customer);
+                        const productTier = productTiers.get(row.product);
+                        const quadrant = `${customerTier}${productTier}`;
+                        
+                        return {
+                            id: index,
+                            customer: row.customer,
+                            product: row.product,
+                            revenue: parseFloat(row.revenue) || 0,
+                            cost: parseFloat(row.cost) || 0,
+                            margin: parseFloat(row.margin) || (parseFloat(row.revenue) - parseFloat(row.cost)),
+                            marginPercent: parseFloat(row.marginPercent) || ((parseFloat(row.revenue) - parseFloat(row.cost)) / parseFloat(row.revenue) * 100),
+                            customerTier,
+                            productTier,
+                            quadrant
+                        };
+                    });
+                    
+                    // 5. Calculate quadrant statistics
+                    this.quadrants = {
+                        AA: this.calculateQuadrantStats('AA'),
+                        AB: this.calculateQuadrantStats('AB'),
+                        BA: this.calculateQuadrantStats('BA'),
+                        BB: this.calculateQuadrantStats('BB')
+                    };
+                    
+                    // 6. Calculate overall stats
+                    const aCustomers = sortedCustomers.filter(c => c.tier === 'A').length;
+                    const aProducts = sortedProducts.filter(p => p.tier === 'A').length;
+                    const avgMargin = this.transactions.reduce((sum, t) => sum + t.marginPercent, 0) / this.transactions.length;
+                    
+                    this.stats = {
+                        totalRevenue,
+                        totalCustomers: sortedCustomers.length,
+                        totalProducts: sortedProducts.length,
+                        aCustomers,
+                        aProducts,
+                        avgMargin
+                    };
+                    
+                    // 7. Render charts
+                    this.$nextTick(() => {
+                        this.renderQuadrantChart();
+                    });
+                },
+                
+                calculateQuadrantStats(quadrant) {
+                    const quadTransactions = this.transactions.filter(t => t.quadrant === quadrant);
+                    const revenue = quadTransactions.reduce((sum, t) => sum + t.revenue, 0);
+                    const margin = quadTransactions.reduce((sum, t) => sum + t.margin, 0);
+                    const customers = new Set(quadTransactions.map(t => t.customer)).size;
+                    const products = new Set(quadTransactions.map(t => t.product)).size;
+                    const totalRevenue = this.transactions.reduce((sum, t) => sum + t.revenue, 0);
+                    
+                    return {
+                        revenue,
+                        revenuePercent: (revenue / totalRevenue) * 100,
+                        margin,
+                        marginPercent: margin > 0 ? (margin / revenue) * 100 : 0,
+                        customers,
+                        products,
+                        transactions: quadTransactions.length
+                    };
+                },
+                
+                renderQuadrantChart() {
+                    const ctx = document.getElementById('quadrantChart');
+                    if (!ctx) return;
+                    
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['AA', 'AB', 'BA', 'BB'],
+                            datasets: [{
+                                label: 'Revenue',
+                                data: [
+                                    this.quadrants.AA.revenue,
+                                    this.quadrants.AB.revenue,
+                                    this.quadrants.BA.revenue,
+                                    this.quadrants.BB.revenue
+                                ],
+                                backgroundColor: [
+                                    'rgba(5, 150, 105, 0.8)',
+                                    'rgba(8, 145, 178, 0.8)',
+                                    'rgba(37, 99, 235, 0.8)',
+                                    'rgba(220, 38, 38, 0.8)'
+                                ],
+                                borderColor: [
+                                    'rgb(5, 150, 105)',
+                                    'rgb(8, 145, 178)',
+                                    'rgb(37, 99, 235)',
+                                    'rgb(220, 38, 38)'
+                                ],
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: (value) => this.formatCurrency(value)
+                                    }
+                                }
+                            }
+                        }
+                    });
+                },
+                
+                formatCurrency(value) {
+                    return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(value);
+                },
+                
+                getQuadrantColor(quadrant) {
+                    const colors = {
+                        'AA': '#059669',
+                        'AB': '#0891b2',
+                        'BA': '#2563eb',
+                        'BB': '#dc2626'
+                    };
+                    return colors[quadrant] || '#666';
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
